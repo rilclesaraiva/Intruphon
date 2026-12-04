@@ -14,6 +14,7 @@ import com.intruphon.app.features.download.DownloadSheet
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.intruphon.app.data.stats.LoadLog.markShare()   // TEMPORARY diagnostic
         val text = intent?.getStringExtra(Intent.EXTRA_TEXT)
         val link = LinkExtractor.firstUrl(text)
         // Shared text with no link in it (a song name) is searched instead.

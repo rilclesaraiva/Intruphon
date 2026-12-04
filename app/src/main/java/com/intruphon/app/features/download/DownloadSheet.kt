@@ -47,6 +47,10 @@ import com.intruphon.app.data.media.Kind
 import com.intruphon.app.data.media.LoadResult
 import com.intruphon.app.data.media.MediaInfo
 import com.intruphon.app.data.media.MediaRepository
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** Bottom sheet that reads [link], lists the formats and starts the download. */
@@ -59,6 +63,24 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
         return
     }
     val result by produceState<LoadResult?>(initialValue = null, link) { value = MediaRepository.load(link) }
+    // TEMPORARY diagnostic (LoadLog): how long the person waited, by phase.
+    val logContext = LocalContext.current.applicationContext
+    val openedAt = remember { android.os.SystemClock.elapsedRealtime() }
+    val share = remember { com.intruphon.app.data.stats.LoadLog.takeShare() }
+    LaunchedEffect(result) {
+        val r = result ?: return@LaunchedEffect
+        val timing = MediaRepository.lastTiming
+        val name = when (r) { is LoadResult.Ready -> "ok"; is LoadResult.Failed -> r.reason.name }
+        withContext(Dispatchers.IO) {
+            com.intruphon.app.data.stats.LoadLog.add(
+                logContext,
+                com.intruphon.app.data.stats.LoadEntry(
+                    System.currentTimeMillis(), if (share != null) "share" else "app", share?.second ?: -1, share?.let { openedAt - it.first } ?: -1,
+                    timing?.initMs ?: 0, timing?.extractMs ?: 0, timing?.buildMs ?: 0, android.os.SystemClock.elapsedRealtime() - openedAt, timing == null, name,
+                ),
+            )
+        }
+    }
     // AppSheet opens fully from the start, so the Download button is never hidden below the fold.
     AppSheet(onDismiss = onDismiss) {
         Column(

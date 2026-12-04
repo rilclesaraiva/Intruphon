@@ -37,6 +37,8 @@
     <string name="settings_speed_empty">Aún no hay descargas registradas.</string>
     <string name="settings_speed_row">%1$s · %2$s: %3$s (%4$d)</string>
     <string name="settings_speed_share">Compartir registro (CSV)</string>
+    <string name="settings_load_title">Registro de tiempo de lectura del enlace (temporal)</string>
+    <string name="settings_load_hint">Cada vez que se abre la hoja de formatos, registra cuánto tardó cada fase (inicio del proceso, extractor, lectura, formatos). Queda solo en este dispositivo (y en logcat, etiqueta IntruphonLoad); no se envía nada si no lo compartes. Se quitará antes de la próxima versión pública.</string>
     <string name="settings_speed_clear">Borrar registro</string>
     <string name="downloads_empty">Aún no hay descargas. Pega un enlace o compártelo con Intruphon.</string>
     <string name="downloads_status_waiting">Esperando…</string>

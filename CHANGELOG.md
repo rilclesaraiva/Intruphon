@@ -26,6 +26,7 @@
 - Build: all dependency and plugin versions now live in `gradle/libs.versions.toml`, and the app version lives only in `gradle.properties` (`APP_VERSION`). The CI posts the error summary as a commit comment when a build fails.
 
 ### Added
+- TEMPORARY diagnostic (removed before the next release): Settings → System has a link-reading time log that records, each time the format sheet opens, how long each phase took (process start, extractor start, reading the link, building the formats). Kept only on the device and in logcat (`IntruphonLoad`); shareable as CSV.
 - Home: while something is downloading, a strip with the icon's three bars as a progress indicator shows above the recent list and opens the Downloading page.
 - Downloads: "Details" in the ⋮ panel of a saved file shows its location, format, size, length, bitrate, sample rate (audio), resolution and frame rate (video), modified date and source link.
 - Search by name: type a song or video name on the home screen (the button becomes Search), or share plain text with no link to Intruphon, and the app opens a Search page, laid out like YouTube's. While you edit the field it lists similar searches to pick from; sending a search lists the YouTube results with cover, title, channel and length, with a Videos / Songs choice. Tapping a result opens the usual format sheet. Only the first page of results is shown.

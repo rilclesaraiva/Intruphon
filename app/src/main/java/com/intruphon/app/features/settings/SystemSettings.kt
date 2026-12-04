@@ -31,7 +31,9 @@ import com.intruphon.app.core.ui.IconRowItem
 import com.intruphon.app.core.ui.RowTone
 import com.intruphon.app.core.ui.SectionCard
 import com.intruphon.app.core.ui.SectionLabel
+import com.intruphon.app.data.stats.LoadLog
 import com.intruphon.app.data.stats.SpeedLog
+import com.intruphon.app.data.stats.loadCsv
 import com.intruphon.app.data.stats.formatSpeed
 import com.intruphon.app.data.stats.summarize
 import com.intruphon.app.data.stats.toCsv
@@ -51,6 +53,8 @@ fun SystemSettings(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var reload by remember { mutableIntStateOf(0) }
     val entries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { SpeedLog.all(context) } }
+
+    val loadEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { LoadLog.all(context) } }
 
     SettingsPage(stringResource(R.string.settings_cat_system), modifier) {
         SectionLabel(stringResource(R.string.settings_cat_updates))
@@ -123,6 +127,25 @@ fun SystemSettings(modifier: Modifier = Modifier) {
                 TextButton(
                     enabled = entries.isNotEmpty(),
                     onClick = { SpeedLog.clear(context); reload++ },
+                ) { Text(stringResource(R.string.settings_speed_clear)) }
+            }
+        }
+
+        // TEMPORARY diagnostic: removed before a public release.
+        SectionLabel(stringResource(R.string.settings_load_title))
+        SectionCard {
+            Text(stringResource(R.string.settings_load_hint), style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(
+                    enabled = loadEntries.isNotEmpty(),
+                    onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, loadCsv(loadEntries))
+                        context.startActivity(Intent.createChooser(send, null))
+                    },
+                ) { Text(stringResource(R.string.settings_speed_share)) }
+                TextButton(
+                    enabled = loadEntries.isNotEmpty(),
+                    onClick = { LoadLog.clear(context); reload++ },
                 ) { Text(stringResource(R.string.settings_speed_clear)) }
             }
         }

@@ -40,8 +40,12 @@ object MediaRepository {
     private const val CACHE_MS = 10 * 60 * 1000L
     private val cache = android.util.LruCache<String, Pair<Long, LoadResult.Ready>>(150)
 
+    /** TEMPORARY (diagnostic, see LoadLog): phases of the last real read; null when the last load came from the cache. */
+    class LoadTiming(val initMs: Long, val extractMs: Long, val buildMs: Long)
+    @Volatile var lastTiming: LoadTiming? = null
+
     suspend fun load(link: String): LoadResult {
-        cache.get(link)?.let { (at, ready) -> if (System.currentTimeMillis() - at < CACHE_MS) return ready }
+        cache.get(link)?.let { (at, ready) -> if (System.currentTimeMillis() - at < CACHE_MS) { lastTiming = null; return ready } }
         val result = read(link)
         if (result is LoadResult.Ready) cache.put(link, System.currentTimeMillis() to result)
         return result
@@ -49,8 +53,11 @@ object MediaRepository {
 
     private suspend fun read(link: String): LoadResult = withContext(Dispatchers.IO) {
         try {
+            val t0 = android.os.SystemClock.elapsedRealtime()
             ensureInit()
+            val t1 = android.os.SystemClock.elapsedRealtime()
             val info = StreamInfo.getInfo(link)
+            val t2 = android.os.SystemClock.elapsedRealtime()
             val audio = usableAudio(info.audioStreams)
             val options = audioOptions(audio) + mp3Options(audio, info.duration) + videoOptions(info.videoStreams, info.videoOnlyStreams, audio)
             val metadata = buildTrackMetadata(
@@ -61,6 +68,7 @@ object MediaRepository {
                 sourceUrl = link,
                 coverUrl = info.thumbnails.maxByOrNull { maxOf(it.height, 0) * maxOf(it.width, 0) }?.url,
             )
+            lastTiming = LoadTiming(t1 - t0, t2 - t1, android.os.SystemClock.elapsedRealtime() - t2)
             if (options.isEmpty()) LoadResult.Failed(FailReason.NO_FORMATS)
             else LoadResult.Ready(MediaInfo(info.name, metadata, options))
         } catch (e: CancellationException) {
