@@ -76,7 +76,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                 logContext,
                 com.intruphon.app.data.stats.LoadEntry(
                     System.currentTimeMillis(), if (share != null) "share" else "app", share?.second ?: -1, share?.let { openedAt - it.first } ?: -1,
-                    timing?.initMs ?: 0, timing?.extractMs ?: 0, timing?.buildMs ?: 0, android.os.SystemClock.elapsedRealtime() - openedAt, timing == null, name,
+                    timing?.initMs ?: 0, timing?.fetchMs ?: 0, timing?.extractMs ?: 0, timing?.buildMs ?: 0, android.os.SystemClock.elapsedRealtime() - openedAt, timing == null, name,
                 ),
             )
         }
