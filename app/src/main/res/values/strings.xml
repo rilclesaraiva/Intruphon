@@ -9,7 +9,6 @@
     <string name="home_clipboard_empty">Nothing copied yet</string>
 
     <string name="download_title">Download as</string>
-    <string name="download_loading">Reading the link…</string>
     <string name="download_section_audio">Audio</string>
     <string name="download_section_video">Video</string>
     <string name="download_button">Download</string>

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- The format sheet looks filled sooner: while the formats are read it already shows the video's title and thumbnail (a light request to YouTube's oEmbed address) and grey rows where the formats will be, instead of a spinner; the real list then replaces them. The reading itself still takes the extractor 1.5 to 2.3 s. The title and thumbnail stay at the top of the finished sheet too.
 - Sheets: the download sheet ("Reading the link…", then the formats, then "More formats") and every other bottom panel now change height with a spring instead of jumping when their content changes.
 - Dark theme: the surfaces are neutral near-black grey instead of blue-black, so the app no longer looks blue all over; the pale ice blue of the icon stays only as the accent.
 - Settings and About: each row icon has its own color (purple, blue, green, amber, teal, pink, red), like the maintainer's other app, instead of all being blue.

@@ -42,7 +42,7 @@ Entradas: `IntruphonApp` (inicia o DownloadEngine), `MainActivity` (app: pilha d
 Pastas no aparelho: `Download/Intruphon/Audio` e `Download/Intruphon/Video`, gravadas via MediaStore pelo próprio app (sem permissão de armazenamento no Android 10+). Em Ajustes o usuário pode escolher outra pasta (seletor de pastas do Android, `ACTION_OPEN_DOCUMENT_TREE`, permissão persistente; `data/download/SaveLocation` cria Audio/Video lá, apaga e indexa); se a permissão se perder, volta ao padrão. Downloads simultâneos: um limite para Wi-Fi e outro para dados móveis (1 a 10), vale o da conexão atual. Permissões: INTERNET, ACCESS_NETWORK_STATE (Wi-Fi e log de velocidade), POST_NOTIFICATIONS (pedida ao tocar em Download no Android 13+; o download segue se negar), FOREGROUND_SERVICE e FOREGROUND_SERVICE_DATA_SYNC. O DownloadManager do sistema foi abandonado (ficava em "Waiting").
 Dependências justificadas: java-lame vendorizado em `app/src/main/java/net/sourceforge/lame` (LGPL, port Java do LAME; o Android não tem encoder MP3 e assim não há biblioteca nativa; licença em `third_party/java-lame`), NewPipeExtractor (extração, GPL-3.0 como o projeto), OkHttp (o extrator exige um cliente HTTP do app), coroutines (carga fora da thread principal), desugar_jdk_libs_nio (o extrator exige abaixo do Android 13).
 R8: as classes do extrator e do Rhino ficam com `-keep` em `proguard-rules.pro` (reflexão e JS embutido); o R8 continua ligado.
-Sem SDKs de anúncio ou analytics. Chamadas de rede do app além do link do usuário: Releases do GitHub (atualização) e a foto de perfil do GitHub (tela Sobre).
+Sem SDKs de anúncio ou analytics. Chamadas de rede do app além do link do usuário: Releases do GitHub (atualização), a foto de perfil do GitHub (tela Sobre) e o título e a miniatura do link pelo oEmbed do YouTube (`data/media/LinkPreview`, um pedido leve ao mesmo site do link, só para a sheet de formatos parecer pronta antes; autorizado pelo mantenedor em 2026-12-05).
 
 ## Interface (regras do mantenedor)
 - Material 3 Expressive: formas grandes e arredondadas, tipografia marcante, movimento com mola.
@@ -89,6 +89,7 @@ Sem SDKs de anúncio ou analytics. Chamadas de rede do app além do link do usu�
   `values-pt-rBR`).
 - Sobre: ícones das linhas como no outro app do mantenedor (código, selo, inseto, cadeado, artigo,
   coração) e a foto do GitHub do desenvolvedor (baixada e guardada no cache; sem foto, um ícone).
+- Sheet de formatos enquanto lê o link: já mostra o título e a miniatura (oEmbed, uns 0,3 s) e linhas cinza no lugar dos formatos; depois a lista real entra e a altura anima com mola (2026-12-05: o mantenedor quer a impressão de que tudo já está lá; a leitura em si leva 1,5 a 2,3 s no extrator, medido).
 - Pop-up de download como o do SnapTube: duas opções de áudio e duas de vídeo (a mínima e a máxima);
   o resto só em "Mais formatos". O botão Download fica sempre visível.
 
@@ -186,7 +187,7 @@ Sem SDKs de anúncio ou analytics. Chamadas de rede do app além do link do usu�
   proteções de terceiros.
 
 ## Limites do produto (não mudam)
-- Sem SDKs de anúncio ou analytics. Sem permissão de armazenamento (pasta pública via MediaStore ou seletor de pastas). Chamadas de rede além do link do usuário: só as Releases do GitHub (atualização) e a foto de perfil do GitHub (Sobre). Mudar algo aqui só com o mantenedor.
+- Sem SDKs de anúncio ou analytics. Sem permissão de armazenamento (pasta pública via MediaStore ou seletor de pastas). Chamadas de rede além do link do usuário: só as Releases do GitHub (atualização), a foto de perfil do GitHub (Sobre) e o oEmbed do YouTube (título e miniatura do link, 2026-12-05, autorizado pelo mantenedor). Mudar algo aqui só com o mantenedor.
 
 ## Decisões mantidas (não propor mudar sem o mantenedor pedir)
 - `versionCode` = número da execução do CI (2026-11-15): o v0.1.0 já saiu assim, e um valor menor impediria a atualização; não passar a derivá-lo da versão.

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +50,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import android.graphics.Bitmap
+import com.intruphon.app.data.media.LinkPreview
+import com.intruphon.app.data.media.LinkPreviews
+import com.intruphon.app.data.net.Thumbnails
 import java.util.Locale
 
 /** Bottom sheet that reads [link], lists the formats and starts the download. */
@@ -63,6 +77,8 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
         return
     }
     val result by produceState<LoadResult?>(initialValue = null, link) { value = MediaRepository.load(link) }
+    // The title and picture arrive in a fraction of the time the formats take, so the sheet looks filled while they load.
+    val preview by produceState(LinkPreviews.peek(link), link) { if (value == null) value = LinkPreviews.load(link) }
     // TEMPORARY diagnostic (LoadLog): how long the person waited, by phase.
     val logContext = LocalContext.current.applicationContext
     val openedAt = remember { android.os.SystemClock.elapsedRealtime() }
@@ -88,10 +104,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val r = result) {
-                null -> {
-                    Text(stringResource(R.string.download_loading), style = MaterialTheme.typography.titleMedium)
-                    CircularProgressIndicator()
-                }
+                null -> LoadingFormats(preview)
                 is LoadResult.Failed -> {
                     val message = when (r.reason) {
                         FailReason.NETWORK -> R.string.download_error_network
@@ -101,14 +114,14 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                     Text(stringResource(message))
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.download_close)) }
                 }
-                is LoadResult.Ready -> FormatList(r.info, link, onDismiss, onStarted)
+                is LoadResult.Ready -> FormatList(r.info, preview?.thumbnailUrl ?: r.info.metadata.coverUrl, link, onDismiss, onStarted)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.FormatList(info: MediaInfo, link: String, onDismiss: () -> Unit, onStarted: () -> Unit) {
+private fun ColumnScope.FormatList(info: MediaInfo, thumbnailUrl: String?, link: String, onDismiss: () -> Unit, onStarted: () -> Unit) {
     val context = LocalContext.current
     val options = info.options
     val audio = options.filter { it.kind == Kind.AUDIO }
@@ -132,7 +145,7 @@ private fun ColumnScope.FormatList(info: MediaInfo, link: String, onDismiss: () 
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
 
     Text(stringResource(R.string.download_title), style = MaterialTheme.typography.titleLarge)
-    Text(info.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+    LinkHeader(info.title, thumbnailUrl)
     // Only the list scrolls; the Download button below stays in view.
     Column(
         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -164,6 +177,44 @@ private fun ColumnScope.FormatList(info: MediaInfo, link: String, onDismiss: () 
         },
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) { Text(stringResource(R.string.download_button), style = MaterialTheme.typography.titleMedium) }
+}
+
+/** The picture of the link (small, from memory when already loaded) and its title; a grey bar stands in for the title until it is known. */
+@Composable
+private fun LinkHeader(title: String?, thumbnailUrl: String?) {
+    val picture by rememberThumbnail(thumbnailUrl)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(80.dp, 45.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            picture?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        }
+        if (title != null) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        } else {
+            Box(Modifier.weight(1f).height(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
+        }
+    }
+}
+
+@Composable
+private fun rememberThumbnail(url: String?): State<Bitmap?> = produceState(url?.let { Thumbnails.peek(it) }, url) {
+    if (url != null && value == null) value = withContext(Dispatchers.IO) { Thumbnails.load(url) }
+}
+
+/** What the sheet shows while the formats are being read: the same layout as the finished sheet, with grey rows where the formats will be. */
+@Composable
+private fun ColumnScope.LoadingFormats(preview: LinkPreview?) {
+    Text(stringResource(R.string.download_title), style = MaterialTheme.typography.titleLarge)
+    LinkHeader(preview?.title, preview?.thumbnailUrl)
+    LinearProgressIndicator(Modifier.fillMaxWidth())
+    repeat(2) {
+        Box(Modifier.padding(top = 8.dp).size(64.dp, 16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
+        repeat(2) {
+            Box(Modifier.fillMaxWidth().height(64.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerHigh))
+        }
+    }
+    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(stringResource(R.string.download_button), style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Composable

@@ -31,7 +31,7 @@ MP3 encoding uses a bundled Java port of the LAME encoder ([java-lame](https://g
 
 ## Privacy and permissions
 
-Intruphon declares only the `INTERNET`, network-state (`ACCESS_NETWORK_STATE`, for the Wi-Fi only option), notification (`POST_NOTIFICATIONS`) and foreground-service permissions (the last two for download progress), includes no analytics, ads or third-party SDKs, and sends nothing to the maintainer. To read a link it contacts the website that hosts it (and that site's own content servers), to look for updates it asks GitHub for the project's latest public Release, and the About screen loads the maintainer's public GitHub profile picture. This is checked against the code at every release and the policy is updated with any change. See the [privacy policy](https://rilclesaraiva.github.io/Intruphon/privacy).
+Intruphon declares only the `INTERNET`, network-state (`ACCESS_NETWORK_STATE`, for the Wi-Fi only option), notification (`POST_NOTIFICATIONS`) and foreground-service permissions (the last two for download progress), includes no analytics, ads or third-party SDKs, and sends nothing to the maintainer. To read a link it contacts the website that hosts it (and that site's own content servers; for a YouTube link it also asks YouTube's oEmbed address for the title and thumbnail), to look for updates it asks GitHub for the project's latest public Release, and the About screen loads the maintainer's public GitHub profile picture. This is checked against the code at every release and the policy is updated with any change. See the [privacy policy](https://rilclesaraiva.github.io/Intruphon/privacy).
 
 ## 🤖 Built with AI ("vibe coding")
 
