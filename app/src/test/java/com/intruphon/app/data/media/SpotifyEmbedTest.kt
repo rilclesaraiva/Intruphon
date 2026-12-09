@@ -8,7 +8,7 @@ import org.junit.Test
 /** The pages below are made up from what a summarizing tool reported, not copies of Spotify's; the device log shows the real one. */
 class SpotifyEmbedTest {
     @Test fun titleIsCutAtItsLastDash() {
-        assertEquals(EmbedInfo("Groove District", "Starjunk 95"), SpotifyEmbed.splitTitle("Groove District - Starjunk 95 | Spotify"))
+        assertEquals(EmbedInfo("Groove District", "Starjunk 95", null), SpotifyEmbed.splitTitle("Groove District - Starjunk 95 | Spotify"))
         assertEquals(EmbedInfo("Vtedy na západe - Spiel mir das Lied vom Tod", "Patricia Janečková"), SpotifyEmbed.splitTitle("Vtedy na západe - Spiel mir das Lied vom Tod - Patricia Janečková | Spotify"))
         assertEquals(EmbedInfo(null, null), SpotifyEmbed.splitTitle("Spotify – Web Player"))
     }
@@ -26,6 +26,18 @@ class SpotifyEmbedTest {
         val html = """<title>Song - Wrong | Spotify</title><script id="__NEXT_DATA__">{"a":{"artists":[{"name":"Patricia Janečková","uri":"x"},{"name":"Second \"Q\""}],"other":[{"name":"No"}]}}</script>"""
         assertEquals("Patricia Janečková, Second \"Q\"", SpotifyEmbed.artistsFromJson(html))
         assertEquals("Patricia Janečková, Second \"Q\"", SpotifyEmbed.parse(html).artist)
+    }
+
+    @Test fun durationFromTheData() {
+        val html = """<title>S - A | Spotify</title><script>{"title":"S","artists":[{"name":"A"}],"releaseDate":{"isoString":"2011-11-21T00:00:00Z"},"duration":247506,"isPlayable":true}</script>"""
+        assertEquals(247506L, SpotifyEmbed.parse(html).durationMs)
+        assertNull(SpotifyEmbed.parse("<title>S - A | Spotify</title>").durationMs)
+    }
+
+    @Test fun reportHidesAccessTokens() {
+        val report = SpotifyEmbed.report("""<script>{"session":{"accessToken":"BQB3secretvalue","isAnonymous":true}}</script>""")
+        assertTrue(report.contains("REDACTED"))
+        assertTrue(!report.contains("BQB3secretvalue"))
     }
 
     @Test fun noArtistAnywhere() {

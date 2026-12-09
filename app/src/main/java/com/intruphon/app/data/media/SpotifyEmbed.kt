@@ -1,7 +1,7 @@
 package com.intruphon.app.data.media
 
-/** What the embed page of a track says about it; either part can be missing. */
-data class EmbedInfo(val title: String?, val artist: String?)
+/** What the embed page of a track says about it; every part can be missing. [durationMs] is the length of the song. */
+data class EmbedInfo(val title: String?, val artist: String?, val durationMs: Long? = null)
 
 /**
  * Reads the embed page Spotify offers for putting a track on other sites (`open.spotify.com/embed/track/<id>`, the address
@@ -16,6 +16,8 @@ object SpotifyEmbed {
     private val SCRIPT = Regex("""<script([^>]*)>(.*?)</script>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val TAGS = Regex("""<[^>]*>""")
     private val JSON_NAME = Regex(""""name"\s*:\s*"((?:[^"\\]|\\.)*)"""")
+    private val DURATION = Regex(""""duration"\s*:\s*(\d{4,9})""")
+    private val SECRET = Regex(""""(accessToken|refreshToken|token)"\s*:\s*"[^"]*"""")
     private val JSON_ESCAPE = Regex("""\\(u[0-9a-fA-F]{4}|.)""")
 
     private fun text(html: String) = SpotifyPage.unescape(html.replace(TAGS, "")).trim().replace(Regex("""\s+"""), " ")
@@ -62,21 +64,23 @@ object SpotifyEmbed {
     fun parse(html: String): EmbedInfo {
         val fromTitle = titleOf(html)?.let { splitTitle(it) } ?: EmbedInfo(null, null)
         val artist = artistsFromJson(html) ?: artistsFromLinks(html) ?: fromTitle.artist
-        return EmbedInfo(fromTitle.title, artist)
+        return EmbedInfo(fromTitle.title, artist, DURATION.find(html)?.groupValues?.get(1)?.toLongOrNull())
     }
 
     /**
      * TEMPORARY (for the diagnostic log): what the page holds that could name the artist: size, title, meta tags, headings, artist
      * links, every inline script (start of it) and the text around the first `"artists"`. Cut to [MAX] characters.
      */
-    fun report(html: String): String {
+    fun report(page: String): String {
+        // The page carries an anonymous access token for its own player; it must not end up in a log that gets shared.
+        val html = SECRET.replace(page) { "\"${it.groupValues[1]}\":\"REDACTED\"" }
         val out = StringBuilder()
         out.append("length=").append(html.length).append('\n')
         out.append("title=").append(titleOf(html)).append('\n')
         out.append("metas=").append(SpotifyPage.metas(html)).append('\n')
         out.append("headings=").append(HEADING.findAll(html).map { text(it.groupValues[1]) }.filter { it.isNotEmpty() }.toList()).append('\n')
         out.append("artistLinks=").append(artistsFromLinks(html)).append('\n')
-        out.append("artistsJson=").append(artistsFromJson(html)).append('\n')
+        out.append("artistsJson=").append(artistsFromJson(html)).append(" durationMs=").append(DURATION.find(html)?.groupValues?.get(1)).append('\n')
         val at = html.indexOf("\"artists\"")
         if (at >= 0) out.append("aroundArtists=").append(html.substring(maxOf(0, at - 200), minOf(html.length, at + 800))).append('\n')
         for (script in SCRIPT.findAll(html)) {

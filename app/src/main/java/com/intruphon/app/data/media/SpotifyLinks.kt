@@ -43,29 +43,33 @@ object SpotifyLinks {
         val oembed = readOEmbed(context, id)
         val info = embed.await()
         val title = oembed?.title ?: info?.title ?: return@coroutineScope null
-        SpotifyTrack(title, info?.artist, oembed?.coverUrl)
+        SpotifyTrack(title, info?.artist, oembed?.coverUrl, info?.durationMs?.let { it / 1000 })
     }
 
     /**
      * Finds the song on YouTube: "artist title" first, then the title alone; songs first, then plain videos. The first result by
-     * the song's artist wins, so another artist's version of the same piece is skipped; with no such result (or no artist known)
-     * the first result found is used. Never throws.
+     * the song's artist and of about its length wins at once, so another artist's version of the same piece is skipped; failing that
+     * the first by the artist alone, and with no artist known the first result found. Never throws.
      */
     suspend fun find(track: SpotifyTrack): SpotifyResolve {
+        var sameArtist: String? = null
         var fallback: String? = null
         for (query in SpotifyPage.queries(track)) {
             for (filter in listOf(SearchFilter.SONGS, SearchFilter.VIDEOS)) {
                 when (val r = MediaRepository.search(query, filter)) {
                     is SearchResult.Ready -> {
-                        SpotifyPage.pickMatch(r.hits, track.artist)?.let { return SpotifyResolve.Found(it.entry.url) }
+                        SpotifyPage.pickMatch(r.hits, track.artist, track.durationSeconds)?.let {
+                            if (it.exact) return SpotifyResolve.Found(it.hit.entry.url)
+                            if (sameArtist == null) sameArtist = it.hit.entry.url
+                        }
                         if (fallback == null) fallback = r.hits.firstOrNull()?.entry?.url
                     }
                     SearchResult.Empty -> Unit
-                    is SearchResult.Failed -> return fallback?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(r.reason)
+                    is SearchResult.Failed -> return (sameArtist ?: fallback)?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(r.reason)
                 }
             }
         }
-        return fallback?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(FailReason.NO_FORMATS)
+        return (sameArtist ?: fallback)?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(FailReason.NO_FORMATS)
     }
 
     /** TEMPORARY: what the embed page holds goes to [SpotifyLog] (see [SpotifyEmbed.report]), whatever was understood. */

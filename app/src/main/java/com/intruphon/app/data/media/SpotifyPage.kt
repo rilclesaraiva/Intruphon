@@ -1,7 +1,10 @@
 package com.intruphon.app.data.media
 
 /** What is known about a Spotify song before it is looked up on YouTube. [artist] (several joined with ", ") and [coverUrl] can be missing. */
-data class SpotifyTrack(val title: String, val artist: String?, val coverUrl: String?)
+data class SpotifyTrack(val title: String, val artist: String?, val coverUrl: String?, val durationSeconds: Long? = null)
+
+/** A search result chosen for a song; [exact] means its artist and its length both fit. */
+data class Pick(val hit: SearchHit, val exact: Boolean)
 
 /** Helpers for turning what Spotify says about a song into a YouTube search. */
 object SpotifyPage {
@@ -49,7 +52,17 @@ object SpotifyPage {
         return spotifyArtists.orEmpty().split(", ").map { plain(it) }.filter { it.isNotEmpty() }.any { have.contains(it) }
     }
 
-    /** The first result by one of the song's artists, or null (the caller then keeps its first result). */
-    fun pickMatch(hits: List<SearchHit>, spotifyArtists: String?): SearchHit? =
-        if (spotifyArtists.isNullOrBlank()) null else hits.firstOrNull { sameArtist(it.entry.artist, spotifyArtists) }
+    /** How far the length of a result may differ from the song's and still count as the same recording, in seconds. */
+    const val DURATION_SLACK = 7L
+
+    /**
+     * The first result by one of the song's artists whose length also fits ([Pick.exact]); else the first by the artist alone;
+     * else null (the caller then keeps its first result). A length of 0 (unknown) never fits.
+     */
+    fun pickMatch(hits: List<SearchHit>, spotifyArtists: String?, durationSeconds: Long?): Pick? {
+        if (spotifyArtists.isNullOrBlank()) return null
+        val byArtist = hits.filter { sameArtist(it.entry.artist, spotifyArtists) }
+        val exact = durationSeconds?.let { d -> byArtist.firstOrNull { it.entry.durationSeconds > 0 && kotlin.math.abs(it.entry.durationSeconds - d) <= DURATION_SLACK } }
+        return exact?.let { Pick(it, true) } ?: byArtist.firstOrNull()?.let { Pick(it, false) }
+    }
 }
