@@ -162,7 +162,7 @@ fun SystemSettings(modifier: Modifier = Modifier) {
                 TextButton(
                     enabled = spotifyEntries.isNotEmpty(),
                     onClick = {
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spotifyText(spotifyEntries))
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spotifyText(spotifyEntries.takeLast(10)))
                         context.startActivity(Intent.createChooser(send, null))
                     },
                 ) { Text(stringResource(R.string.settings_speed_share)) }

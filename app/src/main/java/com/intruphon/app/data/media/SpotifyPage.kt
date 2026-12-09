@@ -1,9 +1,9 @@
 package com.intruphon.app.data.media
 
-/** What is known about a Spotify song before it is looked up on YouTube. [artist] and [coverUrl] can be missing. */
+/** What is known about a Spotify song before it is looked up on YouTube. [artist] (several joined with ", ") and [coverUrl] can be missing. */
 data class SpotifyTrack(val title: String, val artist: String?, val coverUrl: String?)
 
-/** Reads a song's name, artist and cover from the `<meta>` tags in the head of its public open.spotify.com page. */
+/** Helpers for turning what Spotify says about a song into a YouTube search. */
 object SpotifyPage {
     private val META = Regex("""<meta\s[^>]*>""", RegexOption.IGNORE_CASE)
     private val ATTR = Regex("""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
@@ -21,22 +21,13 @@ object SpotifyPage {
         return out
     }
 
-    /** The song in the page, or null when there is no title. The artist comes from the musician tag, else from the first part of "Artist · Title · Song · Year". */
-    fun parse(html: String): SpotifyTrack? {
-        val m = metas(html)
-        val title = m["og:title"]?.trim()?.ifEmpty { null } ?: return null
-        val parts = m["og:description"]?.split(" · ")
-        val artist = (m["music:musician_description"] ?: parts?.takeIf { it.size >= 3 }?.first())?.trim()?.ifEmpty { null }
-        return SpotifyTrack(title, artist, m["og:image"]?.trim()?.ifEmpty { null })
-    }
-
     /** The searches to try, best first: "artist title", then the title alone. */
     fun queries(track: SpotifyTrack): List<String> {
         fun tidy(s: String) = s.trim().replace(Regex("""\s+"""), " ").take(200).trim()
         return listOfNotNull(track.artist?.let { tidy("$it ${track.title}") }, tidy(track.title)).filter { it.isNotEmpty() }.distinct()
     }
 
-    private fun unescape(s: String): String = ENTITY.replace(s) { match ->
+    fun unescape(s: String): String = ENTITY.replace(s) { match ->
         when (val e = match.groupValues[1]) {
             "amp" -> "&"
             "lt" -> "<"
@@ -49,4 +40,16 @@ object SpotifyPage {
             }.getOrDefault(match.value)
         }
     }
+
+    private fun plain(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("""\p{M}+"""), "").lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), "")
+
+    /** True when a result's artist (or channel) name holds one of the song's artists, ignoring case, accents and punctuation. */
+    fun sameArtist(resultArtist: String?, spotifyArtists: String?): Boolean {
+        val have = resultArtist?.let { plain(it) }?.takeIf { it.isNotEmpty() } ?: return false
+        return spotifyArtists.orEmpty().split(", ").map { plain(it) }.filter { it.isNotEmpty() }.any { have.contains(it) }
+    }
+
+    /** The first result by one of the song's artists, or null (the caller then keeps its first result). */
+    fun pickMatch(hits: List<SearchHit>, spotifyArtists: String?): SearchHit? =
+        if (spotifyArtists.isNullOrBlank()) null else hits.firstOrNull { sameArtist(it.entry.artist, spotifyArtists) }
 }

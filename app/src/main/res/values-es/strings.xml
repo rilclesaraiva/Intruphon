@@ -191,5 +191,5 @@
     <string name="details_modified">Modificado el</string>
     <string name="details_link">Enlace de origen</string>
     <string name="settings_spotify_title">Registro de respuesta de Spotify (temporal)</string>
-    <string name="settings_spotify_hint">Cada vez que se lee un enlace de canción de Spotify, aquí se guarda lo que Spotify devolvió (las etiquetas de la página de la canción, o la respuesta de oEmbed si la página falla), para ver qué campos llegan. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonSpotify); no se envía nada si no lo compartes. Se quitará antes de la próxima versión pública.</string>
+    <string name="settings_spotify_hint">Cada vez que se lee un enlace de canción de Spotify, aquí se guarda lo que Spotify devolvió (la respuesta de oEmbed y un informe de la página de embed de la canción: título, etiquetas, encabezados, enlaces de artista y scripts), para ver dónde está el artista. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonSpotify); no se envía nada si no lo compartes (las últimas 10 entradas). Se quitará antes de la próxima versión pública.</string>
 </resources>
