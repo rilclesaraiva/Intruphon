@@ -27,8 +27,8 @@
 - Build: all dependency and plugin versions now live in `gradle/libs.versions.toml`, and the app version lives only in `gradle.properties` (`APP_VERSION`). The CI posts the error summary as a commit comment when a build fails.
 
 ### Added
-- Spotify song links (`open.spotify.com/track/...`) now work: the app reads the song's name from Spotify's public oEmbed address, searches it on YouTube Music (then videos) and opens the usual format sheet for the first match. Songs only for now (no albums or playlists); the match is by name, so it can pick a different version. No audio is taken from Spotify.
-- TEMPORARY (removed before the public release): Settings → System keeps the complete oEmbed answer of each Spotify link so it can be shared and inspected.
+- Spotify song links (`open.spotify.com/track/...`) now work: the app reads the song's name, artist and cover from the song's public Spotify page (from Spotify's oEmbed address if that fails), shows the artist and cover on the format sheet while it looks, searches "artist title" on YouTube Music (then videos, then the title alone) and opens the usual format sheet for the first match. Songs only for now (no albums or playlists); the match is by name, so it can pick a different version. No audio is taken from Spotify.
+- TEMPORARY (removed before the public release): Settings → System keeps what Spotify returned for each link (the page's tags, or the oEmbed answer) so it can be shared and inspected.
 - TEMPORARY diagnostic (removed before the next release): Settings → System has a link-reading time log that records, each time the format sheet opens, how long each phase took (process start, extractor start, reading the link, building the formats). Kept only on the device and in logcat (`IntruphonLoad`); shareable as CSV.
 - Home: while something is downloading, a strip with the icon's three bars as a progress indicator shows above the recent list and opens the Downloading page.
 - Downloads: "Details" in the ⋮ panel of a saved file shows its location, format, size, length, bitrate, sample rate (audio), resolution and frame rate (video), modified date and source link.

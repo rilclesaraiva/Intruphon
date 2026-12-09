@@ -82,9 +82,13 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
     // A Spotify song link becomes the YouTube link of its best match first; everything below then works on that link.
     val appContext = LocalContext.current.applicationContext
     var target by remember(link) { mutableStateOf(link) }
+    var spotifyPreview by remember(link) { mutableStateOf<LinkPreview?>(null) }
     val result by produceState<LoadResult?>(initialValue = null, link) {
         if (SpotifyLinks.isTrack(link)) {
-            when (val r = SpotifyLinks.resolve(appContext, link)) {
+            val track = SpotifyLinks.lookup(appContext, link)
+            if (track == null) { value = LoadResult.Failed(FailReason.UNREADABLE); return@produceState }
+            spotifyPreview = LinkPreview(listOfNotNull(track.artist, track.title).joinToString(" - "), track.coverUrl)
+            when (val r = SpotifyLinks.find(track)) {
                 is SpotifyResolve.Found -> target = r.url
                 is SpotifyResolve.Failed -> { value = LoadResult.Failed(r.reason); return@produceState }
             }
@@ -118,7 +122,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val r = result) {
-                null -> LoadingFormats(preview)
+                null -> LoadingFormats(spotifyPreview ?: preview)
                 is LoadResult.Failed -> {
                     val message = when (r.reason) {
                         FailReason.NETWORK -> R.string.download_error_network
@@ -128,7 +132,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                     Text(stringResource(message))
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.download_close)) }
                 }
-                is LoadResult.Ready -> FormatList(r.info, preview?.thumbnailUrl ?: r.info.metadata.coverUrl, target, onDismiss, onStarted)
+                is LoadResult.Ready -> FormatList(r.info, (spotifyPreview ?: preview)?.thumbnailUrl ?: r.info.metadata.coverUrl, target, onDismiss, onStarted)
             }
         }
     }

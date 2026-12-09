@@ -2,7 +2,6 @@ package com.intruphon.app.data.media
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,10 +14,4 @@ class SpotifyLinksTest {
     }
     @Test fun otherSitesAreNotTracks() = assertFalse(SpotifyLinks.isTrack("https://example.com/track/4cOdK2wGLETKBW3PvgPWqT"))
     @Test fun trackIsRecognised() = assertTrue(SpotifyLinks.isTrack("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"))
-    @Test fun queryIsTidied() = assertEquals("Song - Artist", SpotifyLinks.queryFromTitle("  Song   -\n Artist "))
-    @Test fun emptyTitleHasNoQuery() {
-        assertNull(SpotifyLinks.queryFromTitle("   "))
-        assertNull(SpotifyLinks.queryFromTitle(null))
-    }
-    @Test fun queryIsCut() = assertEquals(200, SpotifyLinks.queryFromTitle("a".repeat(500))?.length)
 }
