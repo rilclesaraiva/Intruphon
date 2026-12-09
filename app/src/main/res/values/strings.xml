@@ -191,4 +191,6 @@
     <string name="details_framerate">Frame rate</string>
     <string name="details_modified">Modified</string>
     <string name="details_link">Source link</string>
+    <string name="settings_spotify_title">Spotify answer log (temporary)</string>
+    <string name="settings_spotify_hint">Each time a Spotify song link is read, the complete answer of Spotify's oEmbed address is kept here, to see which fields it returns. Stays only on this device (and in logcat, tag IntruphonSpotify); nothing is sent unless you share it. Will be removed before the next public release.</string>
 </resources>

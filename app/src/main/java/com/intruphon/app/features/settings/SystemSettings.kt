@@ -33,6 +33,8 @@ import com.intruphon.app.core.ui.SectionCard
 import com.intruphon.app.core.ui.SectionLabel
 import com.intruphon.app.data.stats.LoadLog
 import com.intruphon.app.data.stats.SpeedLog
+import com.intruphon.app.data.stats.SpotifyLog
+import com.intruphon.app.data.stats.spotifyText
 import com.intruphon.app.data.stats.loadCsv
 import com.intruphon.app.data.stats.formatSpeed
 import com.intruphon.app.data.stats.summarize
@@ -55,6 +57,8 @@ fun SystemSettings(modifier: Modifier = Modifier) {
     val entries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { SpeedLog.all(context) } }
 
     val loadEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { LoadLog.all(context) } }
+    // TEMPORARY (Spotify oEmbed answers), removed before a public release.
+    val spotifyEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { SpotifyLog.all(context) } }
 
     SettingsPage(stringResource(R.string.settings_cat_system), modifier) {
         SectionLabel(stringResource(R.string.settings_cat_updates))
@@ -146,6 +150,25 @@ fun SystemSettings(modifier: Modifier = Modifier) {
                 TextButton(
                     enabled = loadEntries.isNotEmpty(),
                     onClick = { LoadLog.clear(context); reload++ },
+                ) { Text(stringResource(R.string.settings_speed_clear)) }
+            }
+        }
+
+        // TEMPORARY diagnostic: removed before a public release.
+        SectionLabel(stringResource(R.string.settings_spotify_title))
+        SectionCard {
+            Text(stringResource(R.string.settings_spotify_hint), style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(
+                    enabled = spotifyEntries.isNotEmpty(),
+                    onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, spotifyText(spotifyEntries))
+                        context.startActivity(Intent.createChooser(send, null))
+                    },
+                ) { Text(stringResource(R.string.settings_speed_share)) }
+                TextButton(
+                    enabled = spotifyEntries.isNotEmpty(),
+                    onClick = { SpotifyLog.clear(context); reload++ },
                 ) { Text(stringResource(R.string.settings_speed_clear)) }
             }
         }

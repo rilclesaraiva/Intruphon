@@ -190,4 +190,6 @@
     <string name="details_framerate">Fotogramas por segundo</string>
     <string name="details_modified">Modificado el</string>
     <string name="details_link">Enlace de origen</string>
+    <string name="settings_spotify_title">Registro de respuesta de Spotify (temporal)</string>
+    <string name="settings_spotify_hint">Cada vez que se lee un enlace de canción de Spotify, aquí se guarda la respuesta completa de la dirección oEmbed de Spotify, para ver qué campos devuelve. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonSpotify); no se envía nada si no lo compartes. Se quitará antes de la próxima versión pública.</string>
 </resources>

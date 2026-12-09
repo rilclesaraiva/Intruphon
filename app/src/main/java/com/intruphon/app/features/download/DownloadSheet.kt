@@ -47,6 +47,8 @@ import com.intruphon.app.data.media.Kind
 import com.intruphon.app.data.media.LoadResult
 import com.intruphon.app.data.media.MediaInfo
 import com.intruphon.app.data.media.MediaRepository
+import com.intruphon.app.data.media.SpotifyLinks
+import com.intruphon.app.data.media.SpotifyResolve
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +79,18 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
         PlaylistSheet(link, onDismiss)
         return
     }
-    val result by produceState<LoadResult?>(initialValue = null, link) { value = MediaRepository.load(link) }
+    // A Spotify song link becomes the YouTube link of its best match first; everything below then works on that link.
+    val appContext = LocalContext.current.applicationContext
+    var target by remember(link) { mutableStateOf(link) }
+    val result by produceState<LoadResult?>(initialValue = null, link) {
+        if (SpotifyLinks.isTrack(link)) {
+            when (val r = SpotifyLinks.resolve(appContext, link)) {
+                is SpotifyResolve.Found -> target = r.url
+                is SpotifyResolve.Failed -> { value = LoadResult.Failed(r.reason); return@produceState }
+            }
+        }
+        value = MediaRepository.load(target)
+    }
     // The title and picture arrive in a fraction of the time the formats take, so the sheet looks filled while they load.
     val preview by produceState(LinkPreviews.peek(link), link) { if (value == null) value = LinkPreviews.load(link) }
     // TEMPORARY diagnostic (LoadLog): how long the person waited, by phase.
@@ -115,7 +128,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                     Text(stringResource(message))
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.download_close)) }
                 }
-                is LoadResult.Ready -> FormatList(r.info, preview?.thumbnailUrl ?: r.info.metadata.coverUrl, link, onDismiss, onStarted)
+                is LoadResult.Ready -> FormatList(r.info, preview?.thumbnailUrl ?: r.info.metadata.coverUrl, target, onDismiss, onStarted)
             }
         }
     }
