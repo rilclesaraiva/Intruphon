@@ -1,7 +1,7 @@
 package com.intruphon.app.data.media
 
 /** What is known about a Spotify song before it is looked up on YouTube. [artist] (several joined with ", ") and [coverUrl] can be missing. */
-data class SpotifyTrack(val title: String, val artist: String?, val coverUrl: String?, val durationSeconds: Long? = null)
+data class SpotifyTrack(val title: String, val artist: String?, val coverUrl: String?, val durationSeconds: Long? = null, val year: Int? = null)
 
 /** A search result chosen for a song; [exact] means its artist and its length both fit. */
 data class Pick(val hit: SearchHit, val exact: Boolean)
@@ -51,6 +51,21 @@ object SpotifyPage {
         val have = resultArtist?.let { plain(it) }?.takeIf { it.isNotEmpty() } ?: return false
         return spotifyArtists.orEmpty().split(", ").map { plain(it) }.filter { it.isNotEmpty() }.any { have.contains(it) }
     }
+
+    /**
+     * The tags of a file downloaded from a Spotify link: Spotify's title, artist, release year and cover instead of the ones of the
+     * YouTube video that was found (a long upload title, the upload year, a video frame). The embed does not name the album, so the
+     * album is the title, as for any song without one. What Spotify did not say stays as the video had it.
+     */
+    fun applyTags(info: MediaInfo, track: SpotifyTrack): MediaInfo = info.copy(
+        metadata = info.metadata.copy(
+            title = track.title,
+            artist = track.artist ?: info.metadata.artist,
+            album = track.title,
+            year = track.year ?: info.metadata.year,
+            coverUrl = track.coverUrl ?: info.metadata.coverUrl,
+        ),
+    )
 
     /** How far the length of a result may differ from the song's and still count as the same recording, in seconds. */
     const val DURATION_SLACK = 7L

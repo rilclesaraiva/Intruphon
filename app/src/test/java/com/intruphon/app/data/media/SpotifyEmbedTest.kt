@@ -34,6 +34,14 @@ class SpotifyEmbedTest {
         assertNull(SpotifyEmbed.parse("<title>S - A | Spotify</title>").durationMs)
     }
 
+    @Test fun yearAndBiggestCoverFromTheData() {
+        val html = """<script>{"artists":[{"name":"A"}],"releaseDate":{"isoString":"2011-11-21T00:00:00Z"},"image":[{"url":"https://i/300","maxHeight":300,"maxWidth":300},{"url":"https://i/640","maxHeight":640,"maxWidth":640},{"url":"https://i/64","maxHeight":64,"maxWidth":64}]}</script>"""
+        val info = SpotifyEmbed.parse(html)
+        assertEquals(2011, info.year)
+        assertEquals("https://i/640", info.coverUrl)
+        assertNull(SpotifyEmbed.parse("<title>S - A | Spotify</title>").coverUrl)
+    }
+
     @Test fun reportHidesAccessTokens() {
         val report = SpotifyEmbed.report("""<script>{"session":{"accessToken":"BQB3secretvalue","isAnonymous":true}}</script>""")
         assertTrue(report.contains("REDACTED"))

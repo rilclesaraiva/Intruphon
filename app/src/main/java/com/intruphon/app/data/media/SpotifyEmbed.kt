@@ -1,7 +1,7 @@
 package com.intruphon.app.data.media
 
 /** What the embed page of a track says about it; every part can be missing. [durationMs] is the length of the song. */
-data class EmbedInfo(val title: String?, val artist: String?, val durationMs: Long? = null)
+data class EmbedInfo(val title: String?, val artist: String?, val durationMs: Long? = null, val year: Int? = null, val coverUrl: String? = null)
 
 /**
  * Reads the embed page Spotify offers for putting a track on other sites (`open.spotify.com/embed/track/<id>`, the address
@@ -17,6 +17,8 @@ object SpotifyEmbed {
     private val TAGS = Regex("""<[^>]*>""")
     private val JSON_NAME = Regex(""""name"\s*:\s*"((?:[^"\\]|\\.)*)"""")
     private val DURATION = Regex(""""duration"\s*:\s*(\d{4,9})""")
+    private val YEAR = Regex(""""releaseDate"\s*:\s*\{\s*"isoString"\s*:\s*"(\d{4})""")
+    private val IMAGE = Regex(""""url"\s*:\s*"([^"]+)"\s*,\s*"maxHeight"\s*:\s*(\d+)""")
     private val SECRET = Regex(""""(accessToken|refreshToken|token)"\s*:\s*"[^"]*"""")
     private val JSON_ESCAPE = Regex("""\\(u[0-9a-fA-F]{4}|.)""")
 
@@ -64,7 +66,10 @@ object SpotifyEmbed {
     fun parse(html: String): EmbedInfo {
         val fromTitle = titleOf(html)?.let { splitTitle(it) } ?: EmbedInfo(null, null)
         val artist = artistsFromJson(html) ?: artistsFromLinks(html) ?: fromTitle.artist
-        return EmbedInfo(fromTitle.title, artist, DURATION.find(html)?.groupValues?.get(1)?.toLongOrNull())
+        val year = YEAR.find(html)?.groupValues?.get(1)?.toIntOrNull()
+        // The data lists the cover in several sizes; the biggest one is the one worth putting in a file.
+        val cover = IMAGE.findAll(html).maxByOrNull { it.groupValues[2].toIntOrNull() ?: 0 }?.groupValues?.get(1)?.replace("\\u002F", "/")
+        return EmbedInfo(fromTitle.title, artist, DURATION.find(html)?.groupValues?.get(1)?.toLongOrNull(), year, cover)
     }
 
     /**

@@ -43,33 +43,44 @@ object SpotifyLinks {
         val oembed = readOEmbed(context, id)
         val info = embed.await()
         val title = oembed?.title ?: info?.title ?: return@coroutineScope null
-        SpotifyTrack(title, info?.artist, oembed?.coverUrl, info?.durationMs?.let { it / 1000 })
+        SpotifyTrack(title, info?.artist, info?.coverUrl ?: oembed?.coverUrl, info?.durationMs?.let { it / 1000 }, info?.year)
     }
 
     /**
      * Finds the song on YouTube: "artist title" first, then the title alone; songs first, then plain videos. The first result by
      * the song's artist and of about its length wins at once, so another artist's version of the same piece is skipped; failing that
      * the first by the artist alone, and with no artist known the first result found. Never throws.
+     * TEMPORARY: the candidates and the choice go to [SpotifyLog].
      */
-    suspend fun find(track: SpotifyTrack): SpotifyResolve {
+    suspend fun find(context: Context, track: SpotifyTrack): SpotifyResolve {
+        val log = StringBuilder("spotify: ${track.artist} | ${track.title} | ${track.durationSeconds}s | ${track.year}\n")
+        fun done(resolve: SpotifyResolve, why: String): SpotifyResolve {
+            log.append("CHOSEN ($why): ").append(if (resolve is SpotifyResolve.Found) resolve.url else resolve.toString())
+            SpotifyLog.add(context, SpotifyEntry(System.currentTimeMillis(), "choice for ${track.title}", 0, log.toString()))
+            return resolve
+        }
         var sameArtist: String? = null
         var fallback: String? = null
         for (query in SpotifyPage.queries(track)) {
             for (filter in listOf(SearchFilter.SONGS, SearchFilter.VIDEOS)) {
                 when (val r = MediaRepository.search(query, filter)) {
                     is SearchResult.Ready -> {
+                        log.append("search '").append(query).append("' ").append(filter).append(":\n")
+                        r.hits.take(6).forEach { log.append("  ").append(it.entry.artist).append(" | ").append(it.entry.title).append(" | ").append(it.entry.durationSeconds).append("s\n") }
                         SpotifyPage.pickMatch(r.hits, track.artist, track.durationSeconds)?.let {
-                            if (it.exact) return SpotifyResolve.Found(it.hit.entry.url)
+                            if (it.exact) return done(SpotifyResolve.Found(it.hit.entry.url), "artist and length, $filter '$query'")
                             if (sameArtist == null) sameArtist = it.hit.entry.url
                         }
                         if (fallback == null) fallback = r.hits.firstOrNull()?.entry?.url
                     }
-                    SearchResult.Empty -> Unit
-                    is SearchResult.Failed -> return (sameArtist ?: fallback)?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(r.reason)
+                    SearchResult.Empty -> log.append("search '").append(query).append("' ").append(filter).append(": nothing\n")
+                    is SearchResult.Failed -> return (sameArtist ?: fallback)?.let { done(SpotifyResolve.Found(it), "search failed, kept what was found") } ?: done(SpotifyResolve.Failed(r.reason), "search failed")
                 }
             }
         }
-        return (sameArtist ?: fallback)?.let { SpotifyResolve.Found(it) } ?: SpotifyResolve.Failed(FailReason.NO_FORMATS)
+        sameArtist?.let { return done(SpotifyResolve.Found(it), "artist only, no length fit") }
+        fallback?.let { return done(SpotifyResolve.Found(it), "first result, no artist matched") }
+        return done(SpotifyResolve.Failed(FailReason.NO_FORMATS), "nothing found")
     }
 
     /** TEMPORARY: what the embed page holds goes to [SpotifyLog] (see [SpotifyEmbed.report]), whatever was understood. */

@@ -36,6 +36,19 @@ class SpotifyPageTest {
         assertNull(SpotifyPage.pickMatch(hits, null, 247))
     }
 
+    @Test fun spotifyTagsReplaceTheVideoOnes() {
+        val video = MediaInfo("Long upload title", TrackMetadata("Long upload title", "Channel", "Long upload title", 2020, "https://youtu.be/x", "https://yt/frame.jpg"), emptyList())
+        val tagged = SpotifyPage.applyTags(video, SpotifyTrack("Song", "Artist", "https://spotify/640", 247, 2011))
+        assertEquals(TrackMetadata("Song", "Artist", "Song", 2011, "https://youtu.be/x", "https://spotify/640"), tagged.metadata)
+        assertEquals("Long upload title", tagged.title)
+    }
+
+    @Test fun whatSpotifyDidNotSayStaysAsTheVideoHadIt() {
+        val video = MediaInfo("T", TrackMetadata("T", "Channel", "T", 2020, "https://youtu.be/x", "https://yt/frame.jpg"), emptyList())
+        val tagged = SpotifyPage.applyTags(video, SpotifyTrack("Song", null, null, null, null))
+        assertEquals(TrackMetadata("Song", "Channel", "Song", 2020, "https://youtu.be/x", "https://yt/frame.jpg"), tagged.metadata)
+    }
+
     @Test fun pickMatchPrefersTheSameArtistAndLength() {
         val hits = listOf(hit("Ennio Morricone", 247), hit("Patricia Janečková", 600), hit("Patricia Janečková - Topic", 250))
         assertEquals(Pick(hits[2], true), SpotifyPage.pickMatch(hits, "Patricia Janečková", 247))

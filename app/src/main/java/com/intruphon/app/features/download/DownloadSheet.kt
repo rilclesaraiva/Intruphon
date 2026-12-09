@@ -48,6 +48,8 @@ import com.intruphon.app.data.media.LoadResult
 import com.intruphon.app.data.media.MediaInfo
 import com.intruphon.app.data.media.MediaRepository
 import com.intruphon.app.data.media.SpotifyLinks
+import com.intruphon.app.data.media.SpotifyPage
+import com.intruphon.app.data.media.SpotifyTrack
 import com.intruphon.app.data.media.SpotifyResolve
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -83,12 +85,14 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
     val appContext = LocalContext.current.applicationContext
     var target by remember(link) { mutableStateOf(link) }
     var spotifyPreview by remember(link) { mutableStateOf<LinkPreview?>(null) }
+    var spotifyTrack by remember(link) { mutableStateOf<SpotifyTrack?>(null) }
     val result by produceState<LoadResult?>(initialValue = null, link) {
         if (SpotifyLinks.isTrack(link)) {
             val track = SpotifyLinks.lookup(appContext, link)
             if (track == null) { value = LoadResult.Failed(FailReason.UNREADABLE); return@produceState }
+            spotifyTrack = track
             spotifyPreview = LinkPreview(listOfNotNull(track.artist, track.title).joinToString(" - "), track.coverUrl)
-            when (val r = SpotifyLinks.find(track)) {
+            when (val r = SpotifyLinks.find(appContext, track)) {
                 is SpotifyResolve.Found -> target = r.url
                 is SpotifyResolve.Failed -> { value = LoadResult.Failed(r.reason); return@produceState }
             }
@@ -132,7 +136,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                     Text(stringResource(message))
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.download_close)) }
                 }
-                is LoadResult.Ready -> FormatList(r.info, (spotifyPreview ?: preview)?.thumbnailUrl ?: r.info.metadata.coverUrl, target, onDismiss, onStarted)
+                is LoadResult.Ready -> FormatList(spotifyTrack?.let { SpotifyPage.applyTags(r.info, it) } ?: r.info, (spotifyPreview ?: preview)?.thumbnailUrl ?: r.info.metadata.coverUrl, target, onDismiss, onStarted)
             }
         }
     }
