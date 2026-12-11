@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- A download refused with HTTP 403 is now tried once more with the link read again from the site (the saved read of up to 10 minutes is skipped), taking the same choice from the fresh stream addresses.
 - The format sheet looks filled sooner: while the formats are read it already shows the video's title and thumbnail (a light request to YouTube's oEmbed address) and grey rows where the formats will be, instead of a spinner; the real list then replaces them. The reading itself still takes the extractor 1.5 to 2.3 s. The title and thumbnail stay at the top of the finished sheet too.
 - Sheets: the download sheet ("Reading the link…", then the formats, then "More formats") and every other bottom panel now change height with a spring instead of jumping when their content changes.
 - Dark theme: the surfaces are neutral near-black grey instead of blue-black, so the app no longer looks blue all over; the pale ice blue of the icon stays only as the accent.
@@ -27,6 +28,7 @@
 - Build: all dependency and plugin versions now live in `gradle/libs.versions.toml`, and the app version lives only in `gradle.properties` (`APP_VERSION`). The CI posts the error summary as a commit comment when a build fails.
 
 ### Added
+- TEMPORARY (removed before the public release): Settings → System keeps a log of every HTTP 403 of a download: what the server answered (status, headers, start of the body), the request, the stream address without its secret values and the result of the second try.
 - Spotify song links (`open.spotify.com/track/...`) now work: the app reads the song's name and cover from Spotify's oEmbed address and the artist from the song's public embed page, shows the artist and cover on the format sheet while it looks, searches "artist title" on YouTube Music (then videos, then the title alone) and opens the usual format sheet for the first result by the same artist and of about the same length (else the first by the same artist, else the first of all), so another artist's version of the same piece is skipped. The audio file's tags (title, artist, release year, cover) come from Spotify instead of the YouTube video that was found, whose title, upload year and video frame were often wrong. Songs only for now (no albums or playlists); the match is by name, so it can pick a different version. No audio is taken from Spotify.
 - TEMPORARY (removed before the public release): Settings → System keeps what Spotify returned for each link (the oEmbed answer and a report of the embed page) and the YouTube candidates with the one chosen, so it can be shared and inspected.
 - TEMPORARY diagnostic (removed before the next release): Settings → System has a link-reading time log that records, each time the format sheet opens, how long each phase took (process start, extractor start, reading the link, building the formats). Kept only on the device and in logcat (`IntruphonLoad`); shareable as CSV.

@@ -192,4 +192,6 @@
     <string name="details_link">Enlace de origen</string>
     <string name="settings_spotify_title">Registro de respuesta de Spotify (temporal)</string>
     <string name="settings_spotify_hint">Cada vez que se lee un enlace de canción de Spotify, aquí se guarda lo que Spotify devolvió (la respuesta de oEmbed y un informe de la página de embed de la canción: título, etiquetas, encabezados, enlaces de artista y scripts), para ver dónde está el artista. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonSpotify); no se envía nada si no lo compartes (las últimas 10 entradas). Se quitará antes de la próxima versión pública.</string>
+    <string name="settings_http_title">Registro de HTTP 403 (temporal)</string>
+    <string name="settings_http_hint">Cuando una descarga es rechazada con HTTP 403, aquí se guarda lo que se pidió y todo lo que respondió el servidor (estado, encabezados, inicio de la respuesta), la dirección del flujo sin sus valores secretos y lo que pasó en el segundo intento con un enlace leído de nuevo. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonHttp); no se envía nada si no lo compartes (las últimas 10 entradas). Se quitará antes de la próxima versión pública.</string>
 </resources>

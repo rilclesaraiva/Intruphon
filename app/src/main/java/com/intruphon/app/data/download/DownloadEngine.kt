@@ -29,6 +29,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.intruphon.app.data.media.Plan
 import com.intruphon.app.data.net.NetworkKind
+import com.intruphon.app.data.net.describeStreamUrl
+import com.intruphon.app.data.stats.HttpEntry
+import com.intruphon.app.data.stats.HttpLog
 import com.intruphon.app.data.settings.AppSettings
 import com.intruphon.app.data.stats.SpeedEntry
 import com.intruphon.app.data.stats.SpeedLog
@@ -314,20 +317,22 @@ object DownloadEngine {
             SpeedLog.add(appContext, SpeedEntry(System.currentTimeMillis(), option.kind.name, option.format, option.quality, plan, network, fetched, downloadMs, processMs, ok, reason))
         }
         var lastEmit = 0L
-        try {
-            val saved = MediaDownloader.download(appContext, info, option, onProgress = { done, total ->
-                fetched = done
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastEmit >= 750) {
-                    lastEmit = now
-                    edit(id, save = false) {
-                        it.copy(status = it.status.copy(downloadedBytes = done, totalBytes = if (total > 0) total else it.status.totalBytes))
-                    }
+        suspend fun once(chosen: DownloadOption): SavedFile = MediaDownloader.download(appContext, info, chosen, onProgress = { done, total ->
+            fetched = done
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastEmit >= 750) {
+                lastEmit = now
+                edit(id, save = false) {
+                    it.copy(status = it.status.copy(downloadedBytes = done, totalBytes = if (total > 0) total else it.status.totalBytes))
                 }
-            }, onProcessing = {
-                if (processingAt == 0L) processingAt = SystemClock.elapsedRealtime()
-                edit(id, save = false) { it.copy(status = it.status.copy(state = DownloadState.PROCESSING)) }
-            })
+            }
+        }, onProcessing = {
+            if (processingAt == 0L) processingAt = SystemClock.elapsedRealtime()
+            edit(id, save = false) { it.copy(status = it.status.copy(state = DownloadState.PROCESSING)) }
+        })
+        try {
+            val link = state.value.firstOrNull { it.record.id == id }?.record?.sourceLink.orEmpty()
+            val saved = downloadWithRetry(link, info.metadata.title, option, ::once)
             val fileSize = runCatching { appContext.contentResolver.openFileDescriptor(saved.uri, "r")?.use { it.statSize } }.getOrNull()
             log(true, 0)
             finish(id) { item ->
@@ -350,6 +355,37 @@ object DownloadEngine {
             fail(id, 0, "${e.javaClass.simpleName}: ${e.message}")
         } finally {
             jobs.remove(id)
+        }
+    }
+
+    /**
+     * One more try after an HTTP 403: the stream addresses of a read can stop working (expired, tied to the client that made them),
+     * so the link is read again from the site, bypassing the saved read, and the same choice is downloaded from the fresh addresses.
+     * Only 403, only once. TEMPORARY: every step goes to [HttpLog] to show why the server refused.
+     */
+    private suspend fun downloadWithRetry(link: String, title: String, option: DownloadOption, once: suspend (DownloadOption) -> SavedFile): SavedFile {
+        val format = "${option.format} ${option.quality}"
+        fun note(stage: String, code: Int, detail: String) = HttpLog.add(appContext, HttpEntry(System.currentTimeMillis(), title, format, stage, code, detail))
+        try {
+            return once(option)
+        } catch (e: HttpStatusException) {
+            if (e.code != 403 || link.isEmpty()) throw e
+            note("first attempt", e.code, e.detail)
+            val fresh = (MediaRepository.reload(link) as? LoadResult.Ready)?.info?.options?.let { matchOption(it, option) }
+            if (fresh == null) {
+                note("re-read", 0, "the link could not be read again, or the read has no equivalent option")
+                throw e
+            }
+            val now = System.currentTimeMillis() / 1000
+            note("re-read", 200, "same choice found, new addresses:\n" + planUrls(fresh.plan).joinToString("\n") { describeStreamUrl(it, now) })
+            try {
+                val saved = once(fresh)
+                note("second attempt", 200, "worked with the freshly read addresses")
+                return saved
+            } catch (e2: HttpStatusException) {
+                note("second attempt", e2.code, e2.detail)
+                throw e2
+            }
         }
     }
 

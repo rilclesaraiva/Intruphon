@@ -31,10 +31,12 @@ import com.intruphon.app.core.ui.IconRowItem
 import com.intruphon.app.core.ui.RowTone
 import com.intruphon.app.core.ui.SectionCard
 import com.intruphon.app.core.ui.SectionLabel
+import com.intruphon.app.data.stats.HttpLog
 import com.intruphon.app.data.stats.LoadLog
 import com.intruphon.app.data.stats.SpeedLog
 import com.intruphon.app.data.stats.SpotifyLog
 import com.intruphon.app.data.stats.spotifyText
+import com.intruphon.app.data.stats.httpText
 import com.intruphon.app.data.stats.loadCsv
 import com.intruphon.app.data.stats.formatSpeed
 import com.intruphon.app.data.stats.summarize
@@ -57,6 +59,8 @@ fun SystemSettings(modifier: Modifier = Modifier) {
     val entries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { SpeedLog.all(context) } }
 
     val loadEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { LoadLog.all(context) } }
+    // TEMPORARY (HTTP 403 log), removed before a public release.
+    val httpEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { HttpLog.all(context) } }
     // TEMPORARY (Spotify oEmbed answers), removed before a public release.
     val spotifyEntries by produceState(emptyList(), reload) { value = withContext(Dispatchers.IO) { SpotifyLog.all(context) } }
 
@@ -169,6 +173,25 @@ fun SystemSettings(modifier: Modifier = Modifier) {
                 TextButton(
                     enabled = spotifyEntries.isNotEmpty(),
                     onClick = { SpotifyLog.clear(context); reload++ },
+                ) { Text(stringResource(R.string.settings_speed_clear)) }
+            }
+        }
+
+        // TEMPORARY diagnostic: removed before a public release.
+        SectionLabel(stringResource(R.string.settings_http_title))
+        SectionCard {
+            Text(stringResource(R.string.settings_http_hint), style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(
+                    enabled = httpEntries.isNotEmpty(),
+                    onClick = {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, httpText(httpEntries.takeLast(10)))
+                        context.startActivity(Intent.createChooser(send, null))
+                    },
+                ) { Text(stringResource(R.string.settings_speed_share)) }
+                TextButton(
+                    enabled = httpEntries.isNotEmpty(),
+                    onClick = { HttpLog.clear(context); reload++ },
                 ) { Text(stringResource(R.string.settings_speed_clear)) }
             }
         }

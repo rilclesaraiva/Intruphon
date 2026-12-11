@@ -7,6 +7,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.intruphon.app.data.media.Kind
 import com.intruphon.app.data.net.Http
+import com.intruphon.app.data.net.describeStreamUrl
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.Request
@@ -14,7 +15,7 @@ import java.io.IOException
 import java.io.OutputStream
 
 /** The server answered with an HTTP error status. */
-class HttpStatusException(val code: Int) : IOException("HTTP $code")
+class HttpStatusException(val code: Int, val detail: String = "") : IOException("HTTP $code")
 
 /**
  * Downloads a file in ranged chunks (what video sites expect) straight into the public Downloads
@@ -83,7 +84,7 @@ internal object HttpFileDownloader {
                     done = true
                     return@use
                 }
-                if (!response.isSuccessful) throw HttpStatusException(response.code)
+                if (!response.isSuccessful) throw HttpStatusException(response.code, failureDetail(url, request, response, position))
                 val body = response.body ?: throw IOException("Empty response")
                 val whole = response.code == 200             // server ignored the range: whole file at once
                 if (whole && position > 0) throw IOException("Server ignored the range request")
@@ -104,6 +105,24 @@ internal object HttpFileDownloader {
         }
     }
 }
+
+/**
+ * TEMPORARY (diagnostic, with HttpLog): what is known about a refused request: the address without its secret values, the range asked,
+ * how far the file was, and everything the server answered (status line, every header but cookies, the start of the body).
+ */
+private fun failureDetail(url: String, request: Request, response: okhttp3.Response, position: Long): String {
+    val headers = response.headers.toMultimap().filterKeys { !it.equals("set-cookie", ignoreCase = true) }.entries.joinToString("; ") { (k, v) -> "$k: ${v.joinToString(", ")}" }
+    val body = runCatching { response.peekBody(600).string() }.getOrDefault("").replace(Regex("""\s+"""), " ").trim()
+    return buildString {
+        append("url: ").append(describeStreamUrl(url, System.currentTimeMillis() / 1000)).append('\n')
+        append("asked: ").append(request.header("Range")).append(" (position ").append(position).append(", chunk ").append(position / CHUNK_FOR_LOG).append(")\n")
+        append("answer: ").append(response.protocol).append(' ').append(response.code).append(' ').append(response.message).append('\n')
+        append("headers: ").append(headers).append('\n')
+        append("body: ").append(body.ifEmpty { "(empty)" })
+    }
+}
+
+private const val CHUNK_FOR_LOG = 10L * 1024 * 1024
 
 // Reads the total size from a Content-Range header: a range ending in /1234 gives 1234; an unknown total or no header gives null.
 internal fun totalFromContentRange(header: String?): Long? = header?.substringAfter('/', "")?.toLongOrNull()

@@ -193,4 +193,6 @@
     <string name="details_link">Source link</string>
     <string name="settings_spotify_title">Spotify log (temporary)</string>
     <string name="settings_spotify_hint">Each time a Spotify song link is read, what Spotify returned is kept here (the oEmbed answer and a report of the song\'s embed page: title, tags, headings, artist links and scripts), to see where the artist is. Stays only on this device (and in logcat, tag IntruphonSpotify); nothing is sent unless you share it (the last 10 entries). Will be removed before the next public release.</string>
+    <string name="settings_http_title">HTTP 403 log (temporary)</string>
+    <string name="settings_http_hint">When a download is refused with HTTP 403, this keeps what was asked and everything the server answered (status, headers, start of the answer), the stream address without its secret values, and what happened on the second try with a freshly read link. Stays only on this device (and in logcat, tag IntruphonHttp); nothing is sent unless you share it (the last 10 entries). Will be removed before the next public release.</string>
 </resources>

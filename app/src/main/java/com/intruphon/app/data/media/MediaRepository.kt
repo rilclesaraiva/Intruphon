@@ -51,6 +51,12 @@ object MediaRepository {
         return result
     }
 
+    /** Reads the link again from the site, ignoring (and replacing) the saved read. */
+    suspend fun reload(link: String): LoadResult {
+        cache.remove(link)
+        return load(link)
+    }
+
     private suspend fun read(link: String): LoadResult = withContext(Dispatchers.IO) {
         try {
             val t0 = android.os.SystemClock.elapsedRealtime()
