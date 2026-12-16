@@ -49,4 +49,17 @@ class LinkExtractorTest {
     @Test fun searchQueryIsCutToALimit() {
         assertEquals(200, LinkExtractor.searchQuery("a".repeat(500))!!.length)
     }
+
+    @Test fun youtubeSearchLinkIsASearchNotADownload() {
+        val link = "https://music.youtube.com/search?q=axaero+prove+it%21"
+        assertNull(LinkExtractor.firstUrl(link))
+        assertEquals("axaero prove it!", LinkExtractor.searchQuery(link))
+        assertEquals("axaero prove it!", LinkExtractor.searchQuery("olha isso $link"))
+        assertEquals("lofi beats", LinkExtractor.searchQuery("https://www.youtube.com/results?search_query=lofi+beats"))
+    }
+
+    @Test fun otherYoutubeLinksStayLinks() {
+        assertEquals("https://music.youtube.com/watch?v=abc", LinkExtractor.firstUrl("https://music.youtube.com/watch?v=abc"))
+        assertNull(LinkExtractor.searchQuery("https://music.youtube.com/watch?v=abc"))
+    }
 }
