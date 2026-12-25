@@ -56,7 +56,7 @@ Sem SDKs de anúncio ou analytics. Chamadas de rede do app além do link do usu�
   própria página (deslizam com ela, nunca ficam fixos sobre a tela inteira). Todas as páginas da pilha
   ficam compostas com `key(página)`, para não perder rolagem nem miniaturas.
 - Home: os recentes enchem a tela até o fim (a quantidade que cabe no aparelho, mínimo 3); tocar fora do campo tira o foco; sem texto de dica; o campo do link tem botão de colar à direita, que vira X (limpar tudo) quando há texto.
-- Voltar preditivo (opção em Ajustes → Aparência, ligada por padrão; `enableOnBackInvokedCallback` no
+- Voltar preditivo (opção em Ajustes → Aparência, ligada por padrão; só existe no Android 14+ (API 34): abaixo disso a chave aparece cinza, desligada e desativada, com a descrição "Precisa do Android 14 ou mais novo", sem apagar a escolha guardada (2026-12-25); `enableOnBackInvokedCallback` no
   manifesto): só em páginas abertas a partir da Home. No gesto, a página atual acompanha o dedo para a
   direita com sombra e cantos que arredondam até 28 dp logo no começo; a anterior aparece por baixo,
   deslocada 20% para a esquerda, com véu escuro de 32% que clareia ao arrastar. Ao soltar, a página

@@ -16,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,12 +51,19 @@ fun AppearanceSettings(modifier: Modifier = Modifier) {
 
         SectionCard {
             val predictive by AppSettings.predictiveBackFlow.collectAsState()
+            val supported = AppSettings.predictiveBackSupported
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_predictive_back), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.settings_predictive_back_hint), style = MaterialTheme.typography.bodySmall)
+                    // Greyed out on Android older than 14: the gesture animation does not exist there, so the switch shows off.
+                    val tint = if (supported) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    Text(stringResource(R.string.settings_predictive_back), style = MaterialTheme.typography.titleSmall, color = tint)
+                    Text(
+                        stringResource(if (supported) R.string.settings_predictive_back_hint else R.string.settings_predictive_back_unsupported),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tint,
+                    )
                 }
-                Switch(checked = predictive, onCheckedChange = { AppSettings.setPredictiveBack(context, it) })
+                Switch(checked = predictive && supported, enabled = supported, onCheckedChange = { AppSettings.setPredictiveBack(context, it) })
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {   // wallpaper colors exist from Android 12
                 val systemColors by AppSettings.dynamicColorFlow.collectAsState()

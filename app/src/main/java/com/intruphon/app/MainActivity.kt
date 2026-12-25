@@ -130,7 +130,8 @@ private fun App(versionName: String) {
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     // True while the Downloads page shows its picking bar, which takes the place of the Back button.
     var picking by rememberSaveable { mutableStateOf(false) }
-    val predictive by AppSettings.predictiveBackFlow.collectAsState()
+    val predictiveChoice by AppSettings.predictiveBackFlow.collectAsState()
+    val predictive = predictiveChoice && AppSettings.predictiveBackSupported
     val pages = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current

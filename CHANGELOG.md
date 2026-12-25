@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Predictive back needs Android 14: on older versions the option is greyed out, shown off, and says so in its description (the saved choice is kept).
 - After a download is refused twice with HTTP 403, the saved read of that link is dropped, so the next download reads it fresh instead of reusing the refused addresses.
 - A download refused with HTTP 403 is now tried once more with the link read again from the site (the saved read of up to 10 minutes is skipped), taking the same choice from the fresh stream addresses.
 - The format sheet looks filled sooner: while the formats are read it already shows the video's title and thumbnail (a light request to YouTube's oEmbed address) and grey rows where the formats will be, instead of a spinner; the real list then replaces them. The reading itself still takes the extractor 1.5 to 2.3 s. The title and thumbnail stay at the top of the finished sheet too.

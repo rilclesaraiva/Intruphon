@@ -42,6 +42,9 @@ object AppSettings {
         prefs(context).edit().apply { if (value == null) remove("download_folder") else putString("download_folder", value) }.apply()
     }
 
+    /** The back-gesture animation that follows the finger needs Android 14 (API 34); on older versions the option is shown off and disabled. */
+    val predictiveBackSupported: Boolean get() = android.os.Build.VERSION.SDK_INT >= 34
+
     /** Predictive back animation between pages; on by default. Live value for the screen. */
     val predictiveBackFlow = MutableStateFlow(true)
 
