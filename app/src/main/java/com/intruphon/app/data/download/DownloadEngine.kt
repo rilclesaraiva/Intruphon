@@ -384,6 +384,8 @@ object DownloadEngine {
                 return saved
             } catch (e2: HttpStatusException) {
                 note("second attempt", e2.code, e2.detail)
+                // The refused addresses were saved by the re-read: a new download of this link must not reuse them.
+                MediaRepository.forget(link)
                 throw e2
             }
         }

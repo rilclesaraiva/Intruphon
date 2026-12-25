@@ -51,6 +51,11 @@ object MediaRepository {
         return result
     }
 
+    /** Drops the saved read of [link], so the next load reads it from the site (used when its stream addresses were refused). */
+    fun forget(link: String) {
+        cache.remove(link)
+    }
+
     /** Reads the link again from the site, ignoring (and replacing) the saved read. */
     suspend fun reload(link: String): LoadResult {
         cache.remove(link)
