@@ -7,6 +7,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.intruphon.app.data.media.Kind
 import com.intruphon.app.data.net.Http
+import com.intruphon.app.data.net.StreamUserAgent
 import com.intruphon.app.data.net.describeStreamUrl
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -76,7 +77,7 @@ internal object HttpFileDownloader {
             currentCoroutineContext().ensureActive()
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", Http.USER_AGENT)
+                .header("User-Agent", StreamUserAgent.forUrl(url))
                 .header("Range", "bytes=$position-${position + CHUNK - 1}")
                 .build()
             Http.client.newCall(request).execute().use { response ->
@@ -115,6 +116,7 @@ private fun failureDetail(url: String, request: Request, response: okhttp3.Respo
     val body = runCatching { response.peekBody(600).string() }.getOrDefault("").replace(Regex("""\s+"""), " ").trim()
     return buildString {
         append("url: ").append(describeStreamUrl(url, System.currentTimeMillis() / 1000)).append('\n')
+        append("user-agent: ").append(request.header("User-Agent")).append('\n')
         append("asked: ").append(request.header("Range")).append(" (position ").append(position).append(", chunk ").append(position / CHUNK_FOR_LOG).append(")\n")
         append("answer: ").append(response.protocol).append(' ').append(response.code).append(' ').append(response.message).append('\n')
         append("headers: ").append(headers).append('\n')

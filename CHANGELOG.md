@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- Try again on a failed download repeats the choice it had (type, quality, file type) without opening the format sheet; the sheet opens only when the entry does not remember the choice or the link no longer offers it. The item menu has a new "Repeat in another format" for failed and finished downloads.
+- A finished download removes failed entries of the same download (same link, type, quality and file type).
+- YouTube stream addresses are downloaded with the User-Agent of the client that made them (the same one the extractor uses), instead of the app's own.
 - Predictive back needs Android 14: on older versions the option is greyed out, shown off, and says so in its description (the saved choice is kept).
 - After a download is refused twice with HTTP 403, the saved read of that link is dropped, so the next download reads it fresh instead of reusing the refused addresses.
 - A download refused with HTTP 403 is now tried once more with the link read again from the site (the saved read of up to 10 minutes is skipped), taking the same choice from the fresh stream addresses.

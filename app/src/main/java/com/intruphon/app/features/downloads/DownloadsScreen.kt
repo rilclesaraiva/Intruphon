@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -207,7 +208,7 @@ fun DownloadsScreen(onRetry: (String) -> Unit, onOpenActive: () -> Unit, onSelec
         when {
             selecting -> selection.toggle(id)
             item.status.state == DownloadState.DONE -> open(item)
-            item.status.state == DownloadState.FAILED -> onRetry(item.record.sourceLink)
+            item.status.state == DownloadState.FAILED -> DownloadEngine.retry(id) { onRetry(item.record.sourceLink) }
             item.status.state == DownloadState.MISSING -> Toast.makeText(context, R.string.downloads_status_missing, Toast.LENGTH_LONG).show()
         }
     }
@@ -320,7 +321,8 @@ fun DownloadsScreen(onRetry: (String) -> Unit, onOpenActive: () -> Unit, onSelec
                         Text(item.record.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                         if (state == DownloadState.DONE) PanelRow(Icons.Default.PlayArrow, R.string.downloads_open) { panelIds = null; open(item) }
                         if (state == DownloadState.DONE) PanelRow(Icons.Default.Info, R.string.downloads_details) { panelStep = STEP_DETAILS }
-                        if (state == DownloadState.FAILED) PanelRow(Icons.Default.Refresh, R.string.downloads_retry) { panelIds = null; onRetry(item.record.sourceLink) }
+                        if (state == DownloadState.FAILED) PanelRow(Icons.Default.Refresh, R.string.downloads_retry) { panelIds = null; DownloadEngine.retry(id) { onRetry(item.record.sourceLink) } }
+                        if (state == DownloadState.FAILED || state == DownloadState.DONE) PanelRow(Icons.Default.Edit, R.string.downloads_repeat_other) { panelIds = null; onRetry(item.record.sourceLink) }
                         PanelRow(Icons.Default.Check, R.string.downloads_select) { panelIds = null; selection.toggle(id) }
                         if (state == DownloadState.DONE) {
                             PanelRow(Icons.Default.Delete, R.string.downloads_delete, danger = true) { askDelete(listOf(id)) }

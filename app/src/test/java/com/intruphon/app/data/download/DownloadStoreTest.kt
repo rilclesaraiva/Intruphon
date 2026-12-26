@@ -45,4 +45,16 @@ class DownloadStoreTest {
     @Test fun emptyListRoundTrips() {
         assertTrue(DownloadStore.decode(DownloadStore.encode(emptyList())).isEmpty())
     }
+
+    @Test fun chosenFormatIsKeptAndOlderEntriesStillRead() {
+        val withChoice = DownloadItem(
+            DownloadRecord(1, "T", Kind.AUDIO, "m4a", "128 kbps", "https://x/1", format = "M4A", optionId = "140"),
+            DownloadStatus(DownloadState.FAILED, 0, 0, 403),
+        )
+        assertEquals(withChoice, DownloadStore.decode(DownloadStore.encode(listOf(withChoice))).single())
+        val old = """[{"id":1,"title":"T","kind":"AUDIO","extension":"m4a","quality":"128 kbps","sourceLink":"https://x/1","state":"FAILED","downloaded":0,"total":0,"reason":403}]"""
+        val back = DownloadStore.decode(old).single().record
+        assertEquals("", back.format)
+        assertEquals("", back.optionId)
+    }
 }

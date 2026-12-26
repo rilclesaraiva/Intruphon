@@ -36,6 +36,7 @@ import com.intruphon.app.data.settings.AppSettings
 import com.intruphon.app.data.stats.SpeedEntry
 import com.intruphon.app.data.stats.SpeedLog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -79,12 +80,52 @@ object DownloadEngine {
 
     fun enqueue(info: MediaInfo, option: DownloadOption, sourceLink: String) {
         val id = nextId()
-        val record = DownloadRecord(id, if (option.kind == Kind.AUDIO) info.metadata.title else info.title, option.kind, option.extension, option.quality, sourceLink, coverUrl = info.metadata.coverUrl)
+        val record = DownloadRecord(id, if (option.kind == Kind.AUDIO) info.metadata.title else info.title, option.kind, option.extension, option.quality, sourceLink, coverUrl = info.metadata.coverUrl, format = option.format, optionId = option.id)
         val item = DownloadItem(record, DownloadStatus(DownloadState.WAITING, 0, option.sizeBytes ?: 0, 0))
         state.update { listOf(item) + it }
         DownloadStore.save(appContext, state.value)
         DownloadService.start(appContext)
         jobs[id] = scope.launch { run(id, info, option) }
+    }
+
+    /**
+     * Repeats a failed download with the choice it had (type, quality, file type), without asking again: the link is read again and the
+     * same option is queued. When the entry does not remember a usable choice (an older entry, a playlist item that could not be read) or
+     * the fresh read has no equal option, [askFormat] is called so the format sheet opens. A failed read only puts the entry back as failed.
+     */
+    fun retry(id: Long, askFormat: () -> Unit) {
+        val item = state.value.firstOrNull { it.record.id == id && it.status.state == DownloadState.FAILED } ?: return
+        val record = item.record
+        if (record.quality.isEmpty()) { askFormat(); return }
+        val before = item.status
+        edit(id) { it.copy(status = it.status.copy(state = DownloadState.WAITING, downloadedBytes = 0, reason = 0)) }
+        jobs[id] = scope.launch {
+            val ready = MediaRepository.load(record.sourceLink) as? LoadResult.Ready
+            if (ready == null) {
+                jobs.remove(id)
+                edit(id) { it.copy(status = before.copy(reason = REASON_IO)) }
+                return@launch
+            }
+            val option = matchSaved(ready.info.options, record)
+            if (option == null) {
+                jobs.remove(id)
+                edit(id) { it.copy(status = before) }
+                withContext(Dispatchers.Main) { askFormat() }
+                return@launch
+            }
+            jobs.remove(id)
+            state.update { list -> list.filterNot { it.record.id == id } }
+            enqueue(ready.info, option, record.sourceLink)
+        }
+    }
+
+    /** A finished download makes failed entries of the same download (link, type, quality, file type) go away. */
+    private fun dropFailedTwins(id: Long) {
+        val done = state.value.firstOrNull { it.record.id == id }?.record ?: return
+        val twins = state.value.filter { it.record.id != id && it.status.state == DownloadState.FAILED && sameDownload(it.record, done) }.map { it.record.id }
+        if (twins.isEmpty()) return
+        state.update { list -> list.filterNot { it.record.id in twins } }
+        DownloadStore.save(appContext, state.value)
     }
 
     private val readingCount = MutableStateFlow(0)
@@ -342,6 +383,7 @@ object DownloadEngine {
                     status = DownloadStatus(DownloadState.DONE, size, size, 0),
                 )
             }
+            dropFailedTwins(id)
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpStatusException) {

@@ -34,6 +34,8 @@ internal object DownloadStore {
                         tags = when (o.optInt("tags", -1)) { 1 -> true; 0 -> false; else -> null },
                         note = o.optString("note"),
                         coverUrl = o.optString("cover").ifEmpty { null },
+                        format = o.optString("format"),
+                        optionId = o.optString("optionId"),
                     ),
                     DownloadStatus(
                         state = DownloadState.valueOf(o.getString("state")),
@@ -66,6 +68,8 @@ internal object DownloadStore {
                     .put("tags", when (it.record.tags) { true -> 1; false -> 0; null -> -1 })
                     .put("note", it.record.note)
                     .put("cover", it.record.coverUrl ?: "")
+                    .put("format", it.record.format)
+                    .put("optionId", it.record.optionId)
                     .put("state", it.status.state.name)
                     .put("downloaded", it.status.downloadedBytes)
                     .put("total", it.status.totalBytes)

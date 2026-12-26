@@ -17,6 +17,9 @@ data class DownloadRecord(
     val note: String = "",
     /** A picture to show while the file is not saved yet (a web address). */
     val coverUrl: String? = null,
+    /** The choice that was downloaded (label such as "M4A" and the option id), so a retry repeats it; empty on older entries. */
+    val format: String = "",
+    val optionId: String = "",
 )
 
 /** PROCESSING: downloaded, now being joined, converted or tagged. MISSING: finished once but no longer on the device. */
