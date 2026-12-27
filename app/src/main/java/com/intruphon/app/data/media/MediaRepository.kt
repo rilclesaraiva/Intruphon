@@ -17,6 +17,7 @@ import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQu
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -100,6 +101,9 @@ object MediaRepository {
         } catch (e: IOException) {
             reportFailure(link, "network\n" + com.intruphon.app.data.stats.failureText(e))
             LoadResult.Failed(FailReason.NETWORK)
+        } catch (e: AgeRestrictedContentException) {
+            reportFailure(link, "age restricted\n" + com.intruphon.app.data.stats.failureText(e))
+            LoadResult.Failed(FailReason.AGE_RESTRICTED)
         } catch (e: ExtractionException) {
             reportFailure(link, "unreadable (extractor)\n" + com.intruphon.app.data.stats.failureText(e))
             LoadResult.Failed(FailReason.UNREADABLE)

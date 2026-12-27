@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- A YouTube video with an age restriction now says so on the format sheet (it can only be read with a sign-in, which the app does not have), instead of the generic "could not read this link".
 - Try again on a failed download repeats the choice it had (type, quality, file type) without opening the format sheet; the sheet opens only when the entry does not remember the choice or the link no longer offers it. The item menu has a new "Repeat in another format" for failed and finished downloads.
 - A finished download removes failed entries of the same download (same link, type, quality and file type).
 - YouTube stream addresses are downloaded with the User-Agent of the client that made them (the same one the extractor uses), instead of the app's own.

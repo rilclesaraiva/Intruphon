@@ -43,7 +43,7 @@ data class TrackMetadata(
 
 data class MediaInfo(val title: String, val metadata: TrackMetadata, val options: List<DownloadOption>)
 
-enum class FailReason { NETWORK, UNREADABLE, NO_FORMATS }
+enum class FailReason { NETWORK, UNREADABLE, NO_FORMATS, AGE_RESTRICTED }
 
 sealed interface LoadResult {
     data class Ready(val info: MediaInfo) : LoadResult

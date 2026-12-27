@@ -196,4 +196,5 @@
     <string name="settings_http_hint">Cuando una descarga es rechazada con HTTP 403, o un enlace no se puede leer, aquí se guarda el motivo exacto: en una descarga, lo que se pidió y todo lo que respondió el servidor (estado, encabezados, inicio de la respuesta), la dirección del flujo sin sus valores secretos y lo que pasó en el segundo intento; en un enlace, el error del extractor. Queda solo en este dispositivo (y en logcat, etiqueta IntruphonHttp); no se envía nada si no lo compartes (las últimas 10 entradas). Se quitará antes de la próxima versión pública.</string>
     <string name="settings_predictive_back_unsupported">Requiere Android 14 o superior.</string>
     <string name="downloads_repeat_other">Repetir en otro formato</string>
+    <string name="download_error_age_restricted">Este video tiene restricción de edad y solo se puede leer con inicio de sesión, que Intruphon no tiene.</string>
 </resources>

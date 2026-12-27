@@ -132,6 +132,7 @@ fun DownloadSheet(link: String, onDismiss: () -> Unit, onStarted: () -> Unit = {
                         FailReason.NETWORK -> R.string.download_error_network
                         FailReason.UNREADABLE -> R.string.download_error_unreadable
                         FailReason.NO_FORMATS -> R.string.download_error_no_formats
+                        FailReason.AGE_RESTRICTED -> R.string.download_error_age_restricted
                     }
                     Text(stringResource(message))
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.download_close)) }
