@@ -28,6 +28,13 @@ import kotlin.coroutines.cancellation.CancellationException
 object MediaRepository {
     private var initialized = false
 
+    /** TEMPORARY (diagnostic, with HttpLog): receives the link and the exact reason whenever reading a link fails. Set by the app class. */
+    @Volatile var failureSink: ((link: String, reason: String) -> Unit)? = null
+
+    private fun reportFailure(link: String, reason: String) {
+        runCatching { failureSink?.invoke(link, reason) }
+    }
+
     @Synchronized
     private fun ensureInit() {
         if (!initialized) {
@@ -84,15 +91,20 @@ object MediaRepository {
                 coverUrl = info.thumbnails.maxByOrNull { maxOf(it.height, 0) * maxOf(it.width, 0) }?.url,
             )
             lastTiming = LoadTiming(t1 - t0, tFetch - t1, t2 - tFetch, android.os.SystemClock.elapsedRealtime() - t2)
-            if (options.isEmpty()) LoadResult.Failed(FailReason.NO_FORMATS)
-            else LoadResult.Ready(MediaInfo(info.name, metadata, options))
+            if (options.isEmpty()) {
+                reportFailure(link, "no formats: ${info.audioStreams.size} audio, ${info.videoStreams.size} video, ${info.videoOnlyStreams.size} video-only streams (${info.streamType})")
+                LoadResult.Failed(FailReason.NO_FORMATS)
+            } else LoadResult.Ready(MediaInfo(info.name, metadata, options))
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
+            reportFailure(link, "network\n" + com.intruphon.app.data.stats.failureText(e))
             LoadResult.Failed(FailReason.NETWORK)
         } catch (e: ExtractionException) {
+            reportFailure(link, "unreadable (extractor)\n" + com.intruphon.app.data.stats.failureText(e))
             LoadResult.Failed(FailReason.UNREADABLE)
         } catch (e: Exception) {
+            reportFailure(link, "unreadable (other)\n" + com.intruphon.app.data.stats.failureText(e))
             LoadResult.Failed(FailReason.UNREADABLE)
         }
     }
